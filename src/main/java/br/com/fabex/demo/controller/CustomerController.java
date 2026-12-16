@@ -99,6 +99,7 @@ public class CustomerController {
     @DeleteMapping
     public ResponseEntity<BatchOperationResponse> clearCustomers() {
         int removedCount = customerService.clearCustomers();
+
         BatchOperationResponse response = new BatchOperationResponse(
                 "Lista de customers esvaziada com sucesso",
                 removedCount,
