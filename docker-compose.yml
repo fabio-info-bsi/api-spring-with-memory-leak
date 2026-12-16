@@ -1,0 +1,73 @@
+services:
+  api-memory-leak-1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: api-spring-memory-leak-machine-as-server-class
+    ports:
+      - "8080:8080"
+      - "9010:9010"
+    environment:
+      # Xmx128m -Xmx1024m
+      JAVA_TOOL_OPTIONS: >-
+        -XX:+UseSerialGC
+        -XX:MaxRAMPercentage=85.0
+        -XX:+HeapDumpOnOutOfMemoryError
+        -XX:HeapDumpPath=/app/dumps/heapdump.hprof
+        -XX:+PrintFlagsFinal
+        -Dcom.sun.management.jmxremote
+        -Dcom.sun.management.jmxremote.port=9010
+        -Dcom.sun.management.jmxremote.rmi.port=9010
+        -Dcom.sun.management.jmxremote.local.only=false
+        -Dcom.sun.management.jmxremote.authenticate=false
+        -Dcom.sun.management.jmxremote.ssl=false
+        -Djava.rmi.server.hostname=localhost
+      # Limita o heap da JVM a 128MB e gera um heap dump automático ao estourar a memória
+    volumes:
+      # Mapeia os heap dumps para uma pasta local na sua máquina para análise (ex: VisualVM / Eclipse MAT)
+      - ./dumps:/app/dumps
+    deploy:
+      resources:
+        limits:
+          cpus: "2.0"
+          memory: 2048M
+        reservations:
+          memory: 128M
+    restart: unless-stopped
+  api-memory-leak-2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: api-spring-memory-leak
+    ports:
+      - "8081:8080"
+      - "9011:9011"
+    environment:
+      JAVA_TOOL_OPTIONS: >-
+        -Xms64m
+        -Xmx128m
+        -XX:+HeapDumpOnOutOfMemoryError
+        -XX:HeapDumpPath=/app/dumps/heapdump.hprof
+        -XX:+PrintFlagsFinal
+        -Dcom.sun.management.jmxremote
+        -Dcom.sun.management.jmxremote.port=9011
+        -Dcom.sun.management.jmxremote.rmi.port=9011
+        -Dcom.sun.management.jmxremote.local.only=false
+        -Dcom.sun.management.jmxremote.authenticate=false
+        -Dcom.sun.management.jmxremote.ssl=false
+        -Djava.rmi.server.hostname=127.0.0.1
+
+      #command: >
+      #sh -c "jstatd -p 1099 -r 1100 -J-Djava.rmi.server.hostname=localhost & exec java -jar app.jar"
+
+    volumes:
+      # Mapeia os heap dumps para uma pasta local na sua máquina para análise (ex: VisualVM / Eclipse MAT)
+      - ./dumps:/app/dumps
+    deploy:
+      resources:
+        limits:
+          cpus: "1.0"
+          memory: 256M
+        reservations:
+          memory: 128M
+    restart: unless-stopped
